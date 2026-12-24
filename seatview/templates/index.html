@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SeatView 3D Ticket Booking</title>
+
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head><body>
+
+<header>
+<div class="brand"><div class="brand-mark" aria-hidden="true">S</div><div><h1>Seat<span>View</span></h1><p>Find your perfect seat</p></div></div>
+<nav id="cats" aria-label="Event type"></nav>
+<div class="header-actions"><span class="demo"><span class="demo-dot"></span>Demo mode - no real payments</span><button id="mineBtn" class="ticket-btn">My tickets</button></div>
+</header>
+<div id="filters" aria-label="Choose an event">
+<label>Event<select id="ev" aria-label="Event"></select></label><label>Date<select id="date" aria-label="Date"></select></label><label>Showtime<select id="time" aria-label="Showtime"></select></label>
+</div>
+
+<main><section id="stage" aria-label="Interactive seating map"><div class="stage-heading"><span class="live-dot"></span><span>SEATING MAP</span><span class="stage-hint">Drag to explore - Select a seat</span></div><canvas id="gl" aria-label="3D seating map; switch to 2D map for accessible seat buttons"></canvas><div id="map2d" hidden aria-label="Seat selection"></div><div id="tools"></div><div id="tip" role="status" aria-live="polite"></div></section>
+<aside aria-label="Booking summary"><div class="summary-kicker">YOUR EXPERIENCE</div><h2 id="venue"></h2><div class="mute" id="when"></div><div class="divider"></div><div class="legend" id="legend" aria-label="Seat availability"></div><div id="cart" aria-live="polite"></div><button id="clear" class="clear-btn" disabled>Clear selection</button><button class="pri" id="book">Continue to payment</button><p class="secure-note">Your seats are held for 5 minutes at checkout.</p></aside></main>
+
+<div id="modal" role="dialog" aria-modal="true" aria-label="Booking details" hidden><div id="box"></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <script>window.SEATVIEW_CATALOG = {{ catalog|tojson }};</script>
+  <script src="{{ url_for('static', filename='js/booking.js') }}"></script>
+</body></html>

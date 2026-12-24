@@ -1,54 +1,22 @@
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SeatView 3D Ticket Booking</title>
-<meta name="claude:search" content="A demo ticket booking website with 3D seat selection for movies, buses, concerts and cricket stadiums. Pick a seat, preview the view from it, pay with a test button and get a QR ticket.">
-<style>
-:root{--bg:#0e1220;--card:#181e31;--line:#2b3350;--txt:#eef1fb;--mute:#97a0bd;--acc:#ffb703}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 system-ui,sans-serif}
-button,select{font:inherit;color:var(--txt);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer}
-button.on,button.pri{background:var(--acc);border-color:var(--acc);color:#1b1500;font-weight:600}button:disabled{opacity:.4;cursor:default}
-[hidden]{display:none!important}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style>
-</head><body>
-<style>header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}header h1{font-size:19px;margin:0 auto 0 0}header h1 span{color:var(--acc)}.demo{font-size:12px;color:var(--mute);width:100%}nav,#filters{display:flex;flex-wrap:wrap;gap:8px}#filters{padding:12px 16px 0}</style>
-<header>
-<div class="brand"><div class="brand-mark" aria-hidden="true">S</div><div><h1>Seat<span>View</span></h1><p>Find your perfect seat</p></div></div>
-<nav id="cats" aria-label="Event type"></nav>
-<div class="header-actions"><span class="demo"><span class="demo-dot"></span>Demo mode - no real payments</span><button id="mineBtn" class="ticket-btn">My tickets</button></div>
-</header>
-<div id="filters" aria-label="Choose an event">
-<label>Event<select id="ev" aria-label="Event"></select></label><label>Date<select id="date" aria-label="Date"></select></label><label>Showtime<select id="time" aria-label="Showtime"></select></label>
-</div>
-<style>main{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:14px;padding:12px 16px}@media(max-width:800px){main{grid-template-columns:minmax(0,1fr)}}
-#stage{position:relative;height:min(68vh,560px);min-height:360px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#080b15}#gl{width:100%;height:100%;touch-action:none;display:block}
-#tools{position:absolute;top:8px;left:8px;display:flex;flex-wrap:wrap;gap:6px}#tip{position:absolute;bottom:8px;left:8px;right:8px;font-size:13px;background:#000a;padding:6px 10px;border-radius:8px;pointer-events:none}
-#map2d{position:absolute;inset:0;overflow:auto;padding:56px 10px 50px;background:#080b15}#map2d div{display:flex;gap:4px;margin-bottom:4px;width:max-content}#map2d button{width:44px;padding:5px 0;font-size:11px}
-aside{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;align-self:start}aside h2{margin:0 0 4px;font-size:17px}.legend{display:flex;flex-wrap:wrap;gap:8px;font-size:12px;margin:10px 0}.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px}.row{display:flex;justify-content:space-between;gap:8px;margin:4px 0}aside .pri{width:100%;margin-top:10px}.mute{color:var(--mute);font-size:13px}</style>
-<main><section id="stage" aria-label="Interactive seating map"><div class="stage-heading"><span class="live-dot"></span><span>SEATING MAP</span><span class="stage-hint">Drag to explore - Select a seat</span></div><canvas id="gl" aria-label="3D seating map; switch to 2D map for accessible seat buttons"></canvas><div id="map2d" hidden aria-label="Seat selection"></div><div id="tools"></div><div id="tip" role="status" aria-live="polite"></div></section>
-<aside aria-label="Booking summary"><div class="summary-kicker">YOUR EXPERIENCE</div><h2 id="venue"></h2><div class="mute" id="when"></div><div class="divider"></div><div class="legend" id="legend" aria-label="Seat availability"></div><div id="cart" aria-live="polite"></div><button id="clear" class="clear-btn" disabled>Clear selection</button><button class="pri" id="book">Continue to payment</button><p class="secure-note">Your seats are held for 5 minutes at checkout.</p></aside></main>
-<style>#modal{position:fixed;inset:0;background:#000b;display:grid;place-items:center;padding:16px;z-index:5}#box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;width:min(420px,100%);max-height:90vh;overflow:auto}#box h3{margin:0 0 8px}.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.qr{background:#fff;padding:10px;width:max-content;margin:10px 0;border-radius:6px}.tk{border-top:1px dashed var(--line);padding:10px 0}</style>
-<div id="modal" role="dialog" aria-modal="true" aria-label="Booking details" hidden><div id="box"></div></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script>
 const $=id=>document.getElementById(id);
-const CATS={movie:{n:'Movies',ev:['The Last Orbit','Monsoon Mystery'],v:'Galaxy Screen 1'},
- bus:{n:'Buses',ev:['Bhopal → Indore','Nagpur → Bhopal'],v:'AC Sleeper-Seater'},
- concert:{n:'Concerts',ev:['Neon Nights Live','Raaga Fusion Fest'],v:'City Arena'},
- stadium:{n:'Stadium',ev:['Central Lions vs Coastal Kings','Hill Hawks vs River Royals'],v:'Sunrise Cricket Ground'}};
+const CATS=Object.fromEntries(Object.entries(window.SEATVIEW_CATALOG).map(([key,value])=>[
+ key,{n:value.name,ev:value.events,v:value.venue}
+]));
 const STANDS=['North','North-East','East','South-East','South','South-West','West','North-West'];
 const COL={free:0x3ddc84,sel:0xffb703,locked:0xb06cff,booked:0x5a6072};
 let cat='movie',deck='Lower',stand=null,sel=[],seats=[],seatView=null,use2d=false;
 const me=Math.random().toString(36).slice(2),mem={};
 const load=k=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):mem[k]}catch(e){return mem[k]}};
 const save=(k,v)=>{mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const clientId=(()=>{let id=load('sv_client_id');if(!id){id=crypto.randomUUID?crypto.randomUUID():'demo-'+Math.random().toString(36).slice(2)+Date.now().toString(36);save('sv_client_id',id)}return id})();
+let occupiedSeats=new Set();
+async function api(url,options){const response=await fetch(url,options),data=await response.json();if(!response.ok)throw new Error(data.error||'The request could not be completed.');return data}
 const showKey=()=>[cat,$('ev').value,$('date').value,$('time').value].join('|');
 const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
-const bookings=()=>load('sv_bookings')||[];
+const escapeHtml=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const locks=()=>{const l=load('sv_locks')||{},now=Date.now();for(const k in l)if(l[k].exp<now)delete l[k];return l};
 function status(id){const k=showKey();
- if(bookings().some(b=>b.key===k&&b.seats.includes(id))||hash(k+id)%100<20)return 'booked';
+ if(occupiedSeats.has(k+'#'+id)||hash(k+id)%100<20)return 'booked';
  const l=locks()[k+'#'+id];if(l&&l.owner!==me)return 'locked';
  return sel.some(s=>s.id===id)?'sel':'free'}
 
@@ -78,6 +46,12 @@ const BUILD={
   box(6,1,.2,0x44507c,0,.5,-7.5);if(!up){box(1,.8,.8,0x111111,-1.7,.4,-6.4);label('DRIVER',-1.7,2,-6.4,.6)}label('FRONT',0,3,-7.5,.8);box(8,.1,60,0x151a26,0,-1,-20);
   for(let r=0;r<9;r++)[-2.1,-1.2,1.2,2.1].forEach((x,c)=>addSeat((up?'U':'L')+(r+1)+'ABCD'[c],x,0,-4.5+r*1.35,(c===0||c===3?p+40:p)+(up?60:0),c===0||c===3?'Window':'Aisle',[x*.3,1,-20],0,String(r+1)));
   frame(0,.65,14,0,0,.5)},
+ train(){const p=$('ev').selectedIndex?850:720;box(6,.2,16,0x2a3252,0,-.1,0);
+  for(const x of[-3,3]){box(.15,2.2,16,0x44507c,x,1.1,0);for(let z=-6;z<=6;z+=3)box(.08,.8,1.8,0x6485ad,x*.97,1.7,z)}
+  box(6,.25,.2,0x64718f,0,2.3,-8);box(6,.25,.2,0x64718f,0,2.3,8);label('INTERCITY',0,3,-7.7,.7);
+  for(let r=0;r<8;r++){const z=-5.5+r*1.55;box(5.4,.15,1,0x252b48,0,0,z);
+   for(let c=0;c<4;c++){const x=[-2.1,-1.2,1.2,2.1][c];addSeat('C'+(r+1)+'ABCD'[c],x,0,z,c===0||c===3?p+80:p,c===0||c===3?'Window':'Aisle',[0,1,-7],0,'C'+(r+1))}}
+  frame(0,.68,15,0,0,.5)},
  concert(){box(14,1.2,4,0x7b2ff7,0,.6,-9);box(14,5,.3,0x161033,0,3.5,-11);label('STAGE',0,6.7,-11,1.2);
   for(const x of[-6,6])box(1,2.4,1,0x111111,x,2.4,-9);box(.5,1.6,.5,0xffb703,0,2,-8.5);box(12,.2,.2,0xff4d8d,0,1.3,-6.9);
   for(let r=0;r<10;r++){const vip=r<3,y=r<6?r*.14:.7+(r-5)*.45,z=-4+r*1.3+(r>=6?.8:0);if(y)box(13,y,1.3,0x252b48,0,y/2,z);
@@ -141,7 +115,10 @@ function tools(){const t=$('tools');t.textContent='';$('gl').hidden=use2d;$('map
  else if(!use2d&&sel.length){const s=sel[sel.length-1];if(seats.some(x=>x.id===s.id))t.append(btn('View from '+s.id,()=>seeFrom(seats.find(x=>x.id===s.id)),'on'))}
  if(renderer)t.append(btn(use2d?'3D view':'2D map',()=>{use2d=!use2d;build()}));
  if(seatView)tip('Drag to look around from seat '+seatView.id+'.');else if(cat==='stadium'&&stand===null)tip('Tap a stand to see its seats.');else if(!sel.length)tip('Drag to rotate, scroll or pinch to zoom, tap a green seat.')}
-function reset(){sel=[];stand=null;deck='Lower';build()}
+async function refreshOccupied(){const key=showKey();try{const data=await api('/api/bookings?show_key='+encodeURIComponent(key));if(key!==showKey())return;
+ occupiedSeats=new Set(data.occupied_seats.map(id=>key+'#'+id));sel=sel.filter(s=>status(s.id)==='sel');paint();tools()
+ }catch(error){tip('Could not refresh seat availability: '+error.message)}}
+function reset(){sel=[];stand=null;deck='Lower';build();refreshOccupied()}
 function setCat(c){cat=c;$('ev').innerHTML=CATS[c].ev.map(e=>`<option>${e}</option>`).join('');[...$('cats').children].forEach(b=>b.className=b.dataset.c===c?'on':'');reset()}
 const days=[1,2,3].map(n=>new Date(Date.now()+n*864e5).toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'}));
 $('date').innerHTML=days.map(d=>`<option>${d}</option>`).join('');$('time').innerHTML=['11:00 AM','4:30 PM','8:00 PM'].map(d=>`<option>${d}</option>`).join('');
@@ -160,38 +137,26 @@ $('book').onclick=()=>{const k=showKey();if(sel.some(s=>status(s.id)!=='sel')){s
  open(`<h3>Payment (test)</h3><p>Seats: <b>${sel.map(s=>s.id).join(', ')}</b><br>Total: <b>₹${total}</b></p><p class="mute">Seats locked for <b id="left">5:00</b>. No card details needed.</p>`,
   [['Pay ₹'+total+' (success)',()=>pay(k,total),'pri'],['Simulate failure',()=>{close();tip('Payment failed. No booking made, seats released.')}],['Cancel',close]]);
  clearInterval(timer);timer=setInterval(()=>{const s=Math.max(0,Math.round((exp-Date.now())/1000));if($('left'))$('left').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(!s){close();tip('Lock expired. Please try again.')}},500)};
-function pay(k,total){if(sel.some(s=>status(s.id)!=='sel')){close();return tip('Those seats are no longer free. Nothing was charged.')}
- const b={ref:'SV'+Date.now().toString(36).toUpperCase(),key:k,seats:sel.map(s=>s.id),total,event:$('ev').value,venue:CATS[cat].v,when:$('date').value+', '+$('time').value};
- save('sv_bookings',[b,...bookings()]);sel=[];close();open(`<h3>Booking confirmed</h3>${ticket(b)}`,[['Done',close,'pri']]);qr(b);tools()}
-const ticket=b=>`<div class="tk"><b>${b.event}</b><br>${b.venue} · ${b.when}<br>Seats ${b.seats.join(', ')} · ₹${b.total}<br><span class="mute">Ref ${b.ref}</span><div class="qr" id="q${b.ref}"></div></div>`;
+async function pay(k,total){if(sel.some(s=>status(s.id)!=='sel')){close();return tip('Those seats are no longer free. Nothing was charged.')}
+ const payButton=$('box').querySelector('.acts button');if(payButton)payButton.disabled=true;
+ try{const data=await api('/api/bookings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+  client_id:clientId,category:cat,event:$('ev').value,date:$('date').value,time:$('time').value,
+  seats:sel.map(s=>({id:s.id,type:s.type,price:s.price}))
+ })});const b=data.booking;b.when=b.date+', '+b.time;occupiedSeats=new Set([...occupiedSeats,...b.seats.map(id=>k+'#'+id)]);
+ sel=[];close();open(`<h3>Booking confirmed</h3>${ticket(b)}`,[['Done',close,'pri']]);qr(b);tools()
+ }catch(error){close();await refreshOccupied();tip(error.message)}}
+const ticket=b=>`<div class="tk"><b>${escapeHtml(b.event)}</b><br>${escapeHtml(b.venue)} · ${escapeHtml(b.when||b.date+', '+b.time)}<br>Seats ${b.seats.map(escapeHtml).join(', ')} · ₹${escapeHtml(b.total)}<br><span class="mute">Ref ${escapeHtml(b.ref)}</span><div class="qr" id="q${escapeHtml(b.ref)}"></div></div>`;
 function qr(b){const el=$('q'+b.ref);try{new QRCode(el,{text:b.ref+'|'+b.seats.join(','),width:120,height:120})}catch(e){el.remove()}}
-function mine(){const all=bookings();open('<h3>My tickets</h3>'+(all.length?all.map(ticket).join(''):'<p class="mute">No bookings yet.</p>'),[['Close',close,'pri']]);
- all.forEach(b=>{qr(b);$('q'+b.ref)?.parentNode.append(btn('Cancel ticket',function(){if(this.textContent!=='Tap again to cancel'){this.textContent='Tap again to cancel';return}save('sv_bookings',bookings().filter(x=>x.ref!==b.ref));paint();mine()}))})}
+async function mine(){try{const all=(await api('/api/bookings?client_id='+encodeURIComponent(clientId))).bookings;
+ open('<h3>My tickets</h3>'+(all.length?all.map(ticket).join(''):'<p class="mute">No bookings yet.</p>'),[['Close',close,'pri']]);
+ all.forEach(b=>{qr(b);$('q'+b.ref)?.parentNode.append(btn('Cancel ticket',async function(){if(this.textContent!=='Tap again to cancel'){this.textContent='Tap again to cancel';return}
+  this.disabled=true;try{const response=await fetch('/api/bookings/'+encodeURIComponent(b.ref)+'?client_id='+encodeURIComponent(clientId),{method:'DELETE'});if(!response.ok)throw new Error('Could not cancel this ticket.');
+   occupiedSeats.delete(b.key+'#'+b.seats[0]);await refreshOccupied();mine()
+  }catch(error){this.disabled=false;tip(error.message)}}))})
+ }catch(error){tip('Could not load tickets: '+error.message)}}
 $('mineBtn').onclick=mine;
 $('clear').onclick=()=>{sel=[];paint();tools()};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modal').hidden)close()});
 addEventListener('storage',()=>{sel=sel.filter(s=>status(s.id)==='sel');paint();tools()});
 setInterval(()=>{if($('modal').hidden)paint()},4000);
 setCat('movie');requestAnimationFrame(render);
-</script><style>
-:root{color-scheme:dark;--bg:#090d18;--card:#111827;--line:#253148;--txt:#f2f5fc;--mute:#98a5bc;--acc:#a78bfa;--teal:#4adebd}
-body{background:radial-gradient(ellipse at 50% -35%,#26365b 0,transparent 58%),var(--bg);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.005em}
-button,select{transition:background .18s ease,border-color .18s ease,transform .18s ease,box-shadow .18s ease}button{border-radius:10px;font-weight:600}button:hover:not(:disabled){border-color:#7885a1;transform:translateY(-1px)}button:focus-visible,select:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
-header{min-height:76px;padding:12px clamp(16px,4vw,48px);gap:20px;border-color:#263149;background:#090d18dd;backdrop-filter:blur(16px)}
-.brand{display:flex;align-items:center;gap:11px;margin-right:auto;min-width:170px}.brand-mark{display:grid;place-items:center;width:40px;height:40px;border-radius:13px;background:linear-gradient(145deg,#bba7ff,#7953e8);color:#110c21;font-size:21px;font-weight:900;box-shadow:0 6px 24px #8b5cf633}.brand h1{font-size:19px;line-height:1.15;letter-spacing:-.04em;margin:0}.brand h1 span{color:#bba7ff}.brand p{font-size:11px;color:var(--mute);margin:3px 0 0;letter-spacing:.04em}
-#cats{justify-content:center;gap:5px}#cats button{background:transparent;border-color:transparent;color:#aab4c8;padding:9px 12px}#cats button:hover:not(:disabled){background:#ffffff0b;color:var(--txt)}#cats button.on{background:#a78bfa1c;border-color:#a78bfa44;color:#d4c7ff}
-.header-actions{display:flex;align-items:center;gap:12px}.demo{display:flex;align-items:center;gap:7px;width:auto;color:#aab4c8;font-size:11px;white-space:nowrap}.demo-dot,.live-dot{width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 12px #4adebd88}.ticket-btn{background:#182236;border-color:#2b3a54;padding:9px 13px;white-space:nowrap}
-#filters{padding:18px clamp(16px,4vw,48px) 2px;gap:10px}#filters label{display:grid;gap:5px;color:#8f9bb2;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}#filters select{min-width:150px;min-height:40px;background:#111a2a;border-color:#29364e;color:#eff3fb;font-size:13px;letter-spacing:normal;text-transform:none}#filters label:first-child select{min-width:210px}
-main{grid-template-columns:minmax(0,1fr) 315px;gap:18px;padding:16px clamp(16px,4vw,48px) 36px;max-width:1600px;margin:auto}
-#stage{height:min(68vh,620px);min-height:390px;border:1px solid #293650;border-radius:18px;background:radial-gradient(ellipse at 50% 15%,#182744,#0a101d 65%);box-shadow:0 24px 70px #0005,inset 0 1px #ffffff08}
-#gl{margin-top:32px;height:calc(100% - 32px)}#map2d{top:32px;background:#0a101d}#tools{top:48px;left:12px;z-index:2}#tools button{background:#172238ef;border-color:#35445d;box-shadow:0 5px 16px #0003;font-size:12px}#tools button.on{background:#a78bfa;color:#170e2b;border-color:#a78bfa}
-.stage-heading{position:absolute;z-index:1;top:0;left:0;right:0;height:40px;display:flex;align-items:center;gap:8px;padding:0 15px;border-bottom:1px solid #ffffff0b;color:#cbd4e4;font-size:10px;font-weight:800;letter-spacing:.13em;pointer-events:none}.stage-hint{margin-left:auto;color:#8190aa;font-size:11px;font-weight:500;letter-spacing:normal}
-#tip{left:12px;right:12px;bottom:12px;padding:10px 13px;border:1px solid #ffffff12;background:#0b1220dd;color:#c8d2e3;font-size:12px;backdrop-filter:blur(10px)}
-aside{position:sticky;top:16px;padding:20px;background:linear-gradient(155deg,#151e30,#101725);border-color:#29364e;border-radius:17px;box-shadow:0 18px 48px #0003}aside h2{margin:5px 0 4px;font-size:21px;letter-spacing:-.035em}.summary-kicker{color:#bba7ff;font-size:9px;font-weight:800;letter-spacing:.15em}.mute{color:#91a0b7;font-size:12px}.divider{height:1px;background:#29364e;margin:16px 0 13px}.legend{gap:9px 13px;margin:0 0 14px}.legend span{color:#aab6cb;font-size:11px}.legend i{width:9px;height:9px}.row{align-items:center;margin:9px 0;color:#dce4f1;font-size:12px}.row b{color:#f2f5fc}.clear-btn{width:100%;margin-top:4px;padding:8px;border-color:transparent;background:transparent;color:#a9b5c9;font-size:11px}.clear-btn:hover:not(:disabled){background:#ffffff0a}.clear-btn:disabled{opacity:.35}.pri{width:100%;margin-top:8px;padding:12px;background:linear-gradient(110deg,#bba7ff,#9270f4)!important;border-color:#ad98ff!important;color:#170e2b!important;font-weight:800;box-shadow:0 8px 22px #8b5cf633}.pri:hover:not(:disabled){box-shadow:0 10px 28px #8b5cf655}.secure-note{margin:11px 0 0;text-align:center;color:#78869e;font-size:10px}
-#modal{background:#050811c9;backdrop-filter:blur(7px)}#box{background:#121b2b;border-color:#34415a;border-radius:18px;padding:22px;box-shadow:0 25px 80px #0009}#box h3{font-size:19px;letter-spacing:-.02em}#box .acts button{flex:1;min-height:40px;font-size:12px}.tk{border-color:#34415a;color:#e5eaf4}.qr{box-shadow:0 5px 18px #0002}
-@media(max-width:980px){header{gap:12px}.brand{min-width:150px}#cats button{padding:8px}main{grid-template-columns:minmax(0,1fr) 275px;gap:12px}aside{padding:16px}}
-@media(max-width:760px){header{padding:12px 16px;flex-wrap:wrap}.brand{margin-right:auto}.header-actions{margin-left:auto}.demo{display:flex;font-size:10px}#cats{order:3;width:100%;justify-content:flex-start;overflow:auto;flex-wrap:nowrap}#cats button{white-space:nowrap}#filters{padding:14px 16px;display:grid;grid-template-columns:1fr 1fr}#filters label:first-child{grid-column:1/-1}#filters label:first-child select,#filters select{width:100%;min-width:0}main{grid-template-columns:1fr;padding:0 16px 28px}#stage{height:58vh;min-height:360px;max-height:520px}aside{position:static}.stage-hint{font-size:10px}}
-@media(max-width:390px){.brand{min-width:0}.brand p{display:none}.brand-mark{width:36px;height:36px}.ticket-btn{padding:8px 10px;font-size:12px}.stage-hint{display:none}}
-@media(prefers-reduced-motion:reduce){button,select{transition:none}}
-</style>
-</body></html>
